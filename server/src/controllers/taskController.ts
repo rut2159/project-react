@@ -3,6 +3,7 @@ import Task from '../models/Task';
 import User from '../models/User';
 import { canCreateTask, canAssignTaskTo, canViewTask } from '../middlewares/authMiddleware';
 import mongoose from 'mongoose';
+import logger from '../utils/logger';
 
 // helper to safely extract an id from either a populated object or a string
 const extractId = (val: any): string | null => {
@@ -48,41 +49,46 @@ export const getAllTasks = async (req: FastifyRequest, reply: FastifyReply) => {
       return reply.code(401).send({ error: 'User not authenticated' });
     }
 
-    let tasks;
+    // Pagination & filters
+    const { page = '1', limit = '10', search, status } = req.query as any;
+    const pageNum = Math.max(1, parseInt(page, 10) || 1);
+    const limitNum = Math.max(1, Math.min(100, parseInt(limit, 10) || 10));
+    const skip = (pageNum - 1) * limitNum;
 
+    let baseFilter: any = {};
+    if (search) {
+      baseFilter.title = { $regex: search, $options: 'i' };
+    }
+    if (status) {
+      baseFilter.status = status;
+    }
+
+    // Role-specific filtering
     if (userRole === 'manager') {
-      // מנהל רואה את כל המשימות
-      tasks = await Task.find()
-        .populate('assignedTo', 'name email role')
-        .populate('createdBy', 'name email role')
-        .populate('assignedBy', 'name email role');
+      // manager sees all tasks
     } else if (userRole === 'teamLead') {
-      // Team Lead רואה משימות של הפיתחוים שלו
       const developers = await User.find({ teamLeadId: userId, role: 'developer' });
-      const developerIds = developers.map(d => d._id);
-
-      tasks = await Task.find({
-        $or: [
-          { assignedTo: userId },
-          { assignedTo: { $in: developerIds } },
-        ],
-      })
-        .populate('assignedTo', 'name email role')
-        .populate('createdBy', 'name email role')
-        .populate('assignedBy', 'name email role');
+      const developerIds = developers.map((d) => d._id);
+      baseFilter.$or = [{ assignedTo: userId }, { assignedTo: { $in: developerIds } }];
     } else if (userRole === 'developer') {
-      // Developer רואה רק משימות שהוקצו לו
-      tasks = await Task.find({ assignedTo: userId })
-        .populate('assignedTo', 'name email role')
-        .populate('createdBy', 'name email role')
-        .populate('assignedBy', 'name email role');
+      baseFilter.assignedTo = userId;
     } else {
       return reply.code(403).send({ error: 'Invalid user role' });
     }
 
-    return reply.code(200).send(tasks);
+    const [tasks, total] = await Promise.all([
+      Task.find(baseFilter)
+        .limit(limitNum)
+        .skip(skip)
+        .populate('assignedTo', 'name email role')
+        .populate('createdBy', 'name email role')
+        .populate('assignedBy', 'name email role'),
+      Task.countDocuments(baseFilter),
+    ]);
+
+    return reply.code(200).send({ tasks, total });
   } catch (error) {
-    console.error('[taskController] Error fetching tasks:', error);
+    logger.error({ err: error }, '[taskController] Error fetching tasks');
     return reply.code(500).send({ error: 'Server error while fetching tasks' });
   }
 };
@@ -131,7 +137,7 @@ export const getTaskById = async (req: FastifyRequest<{ Params: TaskParams }>, r
 
     return reply.code(200).send(task);
   } catch (error) {
-    console.error('[taskController] Error fetching task:', error);
+    logger.error({ err: error }, '[taskController] Error fetching task');
     return reply.code(500).send({ error: 'Server error while fetching task' });
   }
 };
@@ -178,15 +184,10 @@ export const createTask = async (req: FastifyRequest<{ Body: TaskBody }>, reply:
       createdBy: new mongoose.Types.ObjectId(userId),
     });
 
-    console.log('[taskController] createTask before save:', {
-      title,
-      description,
-      assignedTo,
-      assignedBy: userId,
-    });
+    logger.debug({ title, description, assignedTo, assignedBy: userId }, '[taskController] createTask before save');
 
     const savedTask = await newTask.save();
-    console.log('[taskController] createTask savedTask id:', savedTask._id);
+    logger.info({ taskId: savedTask._id }, '[taskController] Task saved');
 
     await savedTask.populate('assignedTo', 'name email role');
     await savedTask.populate('createdBy', 'name email role');
@@ -194,7 +195,7 @@ export const createTask = async (req: FastifyRequest<{ Body: TaskBody }>, reply:
 
     return reply.code(201).send(savedTask);
   } catch (error) {
-    console.error('[taskController] Error creating task:', error);
+    logger.error({ err: error }, '[taskController] Error creating task');
     return reply.code(500).send({ error: 'Server error while creating task' });
   }
 };
@@ -230,8 +231,8 @@ export const updateTaskStatus = async (
       return reply.code(404).send({ error: 'Task not found' });
     }
 
-    console.log('[taskController] updateTaskStatus req.user:', req.user);
-    console.log('[taskController] updateTaskStatus task.assignedTo:', task.assignedTo);
+    logger.debug({ user: req.user }, '[taskController] updateTaskStatus req.user');
+    logger.debug({ assignedTo: task.assignedTo }, '[taskController] updateTaskStatus task.assignedTo');
 
     const assignedToId = extractId((task as any).assignedTo);
     const assignedById = extractId((task as any).assignedBy);
@@ -241,7 +242,7 @@ export const updateTaskStatus = async (
     }
 
     const assignee = await User.findById(assignedToId);
-    console.log('[taskController] updateTaskStatus assignee:', assignee);
+    logger.debug({ assignee }, '[taskController] updateTaskStatus assignee');
 
     const isAuthorized =
       userRole === 'manager' ||
@@ -252,7 +253,7 @@ export const updateTaskStatus = async (
         assignee.teamLeadId?.toString() === userId
       );
 
-    console.log('[taskController] updateTaskStatus isAuthorized:', isAuthorized);
+    logger.debug({ isAuthorized }, '[taskController] updateTaskStatus isAuthorized');
 
     if (!isAuthorized) {
       return reply.code(403).send({ error: 'Permission denied' });
@@ -266,7 +267,7 @@ export const updateTaskStatus = async (
 
     return reply.code(200).send(task);
   } catch (error) {
-    console.error('[taskController] Error updating task status:', error);
+    logger.error({ err: error }, '[taskController] Error updating task status');
     return reply.code(500).send({ error: 'Server error while updating task status' });
   }
 };
@@ -376,7 +377,7 @@ export const updateTask = async (
 
     return reply.code(200).send(task);
   } catch (error) {
-    console.error('[taskController] Error updating task:', error);
+    logger.error({ err: error }, '[taskController] Error updating task');
     return reply.code(500).send({ error: 'Server error while updating task' });
   }
 };
@@ -401,7 +402,7 @@ export const deleteTask = async (req: FastifyRequest<{ Params: TaskParams }>, re
 
     return reply.code(200).send({ message: 'Task deleted successfully!' });
   } catch (error) {
-    console.error('[taskController] Error deleting task:', error);
+    logger.error({ err: error }, '[taskController] Error deleting task');
     return reply.code(500).send({ error: 'Server error while deleting task' });
   }
 };

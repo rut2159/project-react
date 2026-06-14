@@ -1,6 +1,7 @@
 import { FastifyRequest, FastifyReply } from 'fastify';
 import jwt from 'jsonwebtoken';
 import mongoose from 'mongoose';
+import logger from '../utils/logger';
 
 const User = require('../models/User').default;
 
@@ -68,7 +69,7 @@ export async function isTeamLeadOf(
     // בדיקה אם ה-Developer מקושר ל-Team Lead הזה
     return developer.teamLeadId?.toString() === teamLeadId.toString();
   } catch (error) {
-    console.error('[authMiddleware] Error checking team lead relationship:', error);
+    logger.error({ err: error }, '[authMiddleware] Error checking team lead relationship');
     return false;
   }
 }

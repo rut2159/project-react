@@ -53,7 +53,7 @@ const Login = () => {
             <LogIn size={24} />
           </div>
           <h1 className="text-3xl font-bold tracking-tight text-indigo-400">DevSync</h1>
-          <p className="mt-2 text-sm text-slate-400">מערכת ניהול משימות ו-Deployment</p>
+          <p className="mt-2 text-sm text-slate-400">מנצחים על הפיתוח, מסנכרנים את ההצלחה</p>
         </div>
 
         {serverError && (

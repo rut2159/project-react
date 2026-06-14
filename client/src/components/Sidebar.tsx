@@ -1,11 +1,9 @@
-import React from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
 import {
   LayoutDashboard,
   Users,
   ClipboardList,
-  Settings2,
   User,
   LogOut,
   Menu,
@@ -29,12 +27,12 @@ const Sidebar = ({ isOpen, onToggle }: SidebarProps) => {
   const adminLinks = [
     { label: 'Dashboard', to: '/dashboard', icon: LayoutDashboard },
     { label: 'Team', to: '/team', icon: Users },
-    { label: 'Tasks', to: '/dashboard', icon: ClipboardList },
-    { label: 'Settings', to: '/settings', icon: Settings2 },
+    { label: 'Tasks', to: '/tasks', icon: ClipboardList },
+    { label: 'Profile', to: '/profile', icon: User },
   ];
 
   const developerLinks = [
-    { label: 'My Tasks', to: '/dashboard', icon: ClipboardList },
+    { label: 'Tasks', to: '/tasks', icon: ClipboardList },
     { label: 'Profile', to: '/profile', icon: User },
   ];
 

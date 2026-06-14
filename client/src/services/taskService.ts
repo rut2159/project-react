@@ -7,11 +7,15 @@ import type { Task } from '../types';
  * - Team Lead רואה משימות של הפיתחוים שלו
  * - Developer רואה רק משימות שלו
  */
-export const getAllTasks = async (): Promise<Task[]> => {
-  const response = await api.get<Task[]>('/tasks');
+// export const getAllTasks = async (): Promise<Task[]> => {
+//   const response = await api.get<Task[]>('/tasks');
+//   return response.data;
+// };
+export const getAllTasks = async (page: number = 1) => {
+  // וודאי שהשרת מקבל את הפרמטר page ב-Query
+  const response = await api.get(`/tasks?page=${page}&limit=10`);
   return response.data;
 };
-
 /**
  * שליפת משימה ספציפית לפי ID
  * @param taskId - ID של המשימה

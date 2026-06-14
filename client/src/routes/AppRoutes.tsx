@@ -5,6 +5,9 @@ import ProtectedLayout from '../components/ProtectedLayout';
 
 const Login = lazy(() => import('../pages/Login'));
 const Dashboard = lazy(() => import('../pages/Dashboard'));
+const Team = lazy(() => import('../pages/Team'));
+const Tasks = lazy(() => import('../pages/Tasks'));
+const Profile = lazy(() => import('../pages/Profile'));
 
 const AppRoutes = () => {
   return (
@@ -25,6 +28,39 @@ const AppRoutes = () => {
               <ProtectedRoute>
                 <ProtectedLayout>
                   <Dashboard />
+                </ProtectedLayout>
+              </ProtectedRoute>
+            }
+          />
+
+          <Route
+            path="/team"
+            element={
+              <ProtectedRoute>
+                <ProtectedLayout>
+                  <Team />
+                </ProtectedLayout>
+              </ProtectedRoute>
+            }
+          />
+
+          <Route
+            path="/tasks"
+            element={
+              <ProtectedRoute>
+                <ProtectedLayout>
+                  <Tasks />
+                </ProtectedLayout>
+              </ProtectedRoute>
+            }
+          />
+
+          <Route
+            path="/profile"
+            element={
+              <ProtectedRoute>
+                <ProtectedLayout>
+                  <Profile />
                 </ProtectedLayout>
               </ProtectedRoute>
             }

@@ -8,28 +8,39 @@ interface TaskListProps {
   isMyTasks?: boolean;
   refreshKey?: number;
 }
-
 const TaskList = ({ isMyTasks = false, refreshKey }: TaskListProps) => {
   const { user } = useAuth();
   const [tasks, setTasks] = useState<Task[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [page, setPage] = useState(1);
+  const [hasMore, setHasMore] = useState(true);
+
+  // הוספת הפונקציה לכאן, מחוץ ל-useEffect
+  const fetchTasks = async (pageNum: number) => {
+    try {
+      setLoading(true);
+      const response = await taskService.getAllTasks(pageNum); 
+      const newTasks = Array.isArray(response) ? response : (response as any).tasks || [];
+      
+      // אם הגיעו פחות מ-10, אין יותר מה לטעון
+      if (newTasks.length < 10) setHasMore(false);
+
+      // עדכון הסטייט: אם זה עמוד 1, תדרסי. אם לא, תוסיפי לרשימה הקיימת
+      setTasks(prev => pageNum === 1 ? newTasks : [...prev, ...newTasks]);
+    } catch (err: any) {
+      setError(err.response?.data?.error || 'Failed to fetch tasks');
+    } finally {
+      setLoading(false);
+    }
+  };
 
   useEffect(() => {
-    const fetchTasks = async () => {
-      try {
-        setLoading(true);
-        const fetchedTasks = await taskService.getAllTasks();
-        setTasks(fetchedTasks);
-      } catch (err: any) {
-        setError(err.response?.data?.error || 'Failed to fetch tasks');
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    fetchTasks();
+    setPage(1); // חוזרים לעמוד 1 בכל פעם שה-refreshKey משתנה
+    fetchTasks(1);
   }, [refreshKey]);
+
+  // ... שאר הקוד (handleStatusChange וכו')
 
   const handleStatusChange = async (taskId: string, newStatus: string) => {
     try {
@@ -95,7 +106,8 @@ const TaskList = ({ isMyTasks = false, refreshKey }: TaskListProps) => {
             </tr>
           </thead>
           <tbody>
-            {tasks.map((task) => {
+            
+            {Array.isArray(tasks) && tasks.map((task) => {
               const config = statusConfig[task.status as keyof typeof statusConfig];
               const Icon = config.icon;
               const assignedName = typeof task.assignedTo === 'string' 
@@ -152,6 +164,21 @@ const TaskList = ({ isMyTasks = false, refreshKey }: TaskListProps) => {
             })}
           </tbody>
         </table>
+    {hasMore && (
+  <div className="mt-4 flex justify-center">
+    <button
+      onClick={() => {
+        const nextPage = page + 1;
+        setPage(nextPage);
+        fetchTasks(nextPage);
+      }}
+      className="px-4 py-2 bg-slate-800 text-white rounded-full hover:bg-slate-700 transition text-sm"
+    >
+      Load More
+    </button>
+    
+  </div>
+)}
       </div>
     </div>
   );

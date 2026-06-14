@@ -3,6 +3,7 @@ import bcrypt from 'bcryptjs';
 import { z } from 'zod';
 import User from '../models/User';
 import mongoose from 'mongoose';
+import logger from '../utils/logger';
 
 const addEmployeeSchema = z.object({
   name: z.string().min(1, 'Name is required'),
@@ -43,7 +44,7 @@ export const addEmployee = async (req: FastifyRequest, reply: FastifyReply) => {
     const { name, email, password, role, teamLeadId } = parseResult.data;
 
     // בדיקה אם המשתמש קיים כבר
-    const existingUser = await User.findOne({ email });
+    const existingUser = await User.findOne({ email } as any);
     if (existingUser) {
       return reply.code(400).send({ error: 'Email already registered' });
     }
@@ -76,7 +77,7 @@ export const addEmployee = async (req: FastifyRequest, reply: FastifyReply) => {
       teamLeadId: newUser.teamLeadId,
     });
   } catch (error) {
-    console.error('[adminController] Failed to add employee:', error);
+    logger.error({ err: error }, '[adminController] Failed to add employee');
     return reply.code(500).send({ error: 'Server error while adding employee' });
   }
 };
@@ -93,7 +94,7 @@ export const getEmployees = async (req: FastifyRequest, reply: FastifyReply) => 
 
     return reply.code(200).send(employees);
   } catch (error) {
-    console.error('[adminController] Failed to fetch employees:', error);
+    logger.error({ err: error }, '[adminController] Failed to fetch employees');
     return reply.code(500).send({ error: 'Server error while fetching employees' });
   }
 };
@@ -129,7 +130,7 @@ export const getEmployeesByTeamLead = async (req: FastifyRequest, reply: Fastify
 
     return reply.code(200).send(developers);
   } catch (error) {
-    console.error('[adminController] Failed to fetch team developers:', error);
+    logger.error({ err: error }, '[adminController] Failed to fetch team developers');
     return reply.code(500).send({ error: 'Server error while fetching team developers' });
   }
 };
@@ -178,7 +179,7 @@ export const updateEmployee = async (req: FastifyRequest, reply: FastifyReply) =
       teamLeadId: employee.teamLeadId,
     });
   } catch (error) {
-    console.error('[adminController] Failed to update employee:', error);
+    logger.error({ err: error }, '[adminController] Failed to update employee');
     return reply.code(500).send({ error: 'Server error while updating employee' });
   }
 };
@@ -198,7 +199,7 @@ export const deleteEmployee = async (req: FastifyRequest, reply: FastifyReply) =
 
     return reply.code(200).send({ message: 'Employee deleted successfully' });
   } catch (error) {
-    console.error('[adminController] Failed to delete employee:', error);
+    logger.error({ err: error }, '[adminController] Failed to delete employee');
     return reply.code(500).send({ error: 'Server error while deleting employee' });
   }
 };

@@ -37,7 +37,11 @@ const AddEmployeeForm = () => {
   const { register, handleSubmit, formState: { errors }, watch, reset } = useForm<EmployeeFormData>({
     resolver: zodResolver(employeeSchema),
     defaultValues: {
+      name: '',
+      email: '',
+      password: '',
       role: 'developer',
+      teamLeadId: '',
     },
   });
 
@@ -78,7 +82,7 @@ const AddEmployeeForm = () => {
 
       const response = await addEmployee(employeeData);
       setSuccessMessage(`Employee ${response.name} created successfully.`);
-      reset({ role: 'developer' });
+      reset({ name: '', email: '', password: '', role: 'developer', teamLeadId: '' });
     } catch (error: any) {
       setServerError(error.response?.data?.error || 'Failed to add employee.');
     } finally {
@@ -104,6 +108,7 @@ const AddEmployeeForm = () => {
           <label className="block text-sm font-medium text-slate-300 mb-1">Name</label>
           <input
             type="text"
+            required
             {...register('name')}
             className="w-full rounded-lg bg-slate-800 border border-slate-700 px-4 py-2.5 text-white focus:border-indigo-500 focus:outline-none"
           />
@@ -114,6 +119,8 @@ const AddEmployeeForm = () => {
           <label className="block text-sm font-medium text-slate-300 mb-1">Email</label>
           <input
             type="email"
+            required
+            placeholder="name@dev.com"
             {...register('email')}
             className="w-full rounded-lg bg-slate-800 border border-slate-700 px-4 py-2.5 text-white focus:border-indigo-500 focus:outline-none"
           />
@@ -124,6 +131,7 @@ const AddEmployeeForm = () => {
           <label className="block text-sm font-medium text-slate-300 mb-1">Role</label>
           <select
             {...register('role')}
+            required
             className="w-full rounded-lg bg-slate-800 border border-slate-700 px-4 py-2.5 text-white focus:border-indigo-500 focus:outline-none"
           >
             <option value="developer">Developer</option>
@@ -136,6 +144,8 @@ const AddEmployeeForm = () => {
           <label className="block text-sm font-medium text-slate-300 mb-1">Password</label>
           <input
             type="password"
+            required
+            placeholder="Enter password"
             {...register('password')}
             className="w-full rounded-lg bg-slate-800 border border-slate-700 px-4 py-2.5 text-white focus:border-indigo-500 focus:outline-none"
           />
@@ -147,6 +157,7 @@ const AddEmployeeForm = () => {
             <label className="block text-sm font-medium text-slate-300 mb-1">Assign to Team Lead</label>
             <select
               {...register('teamLeadId')}
+              required={selectedRole === 'developer'}
               className="w-full rounded-lg bg-slate-800 border border-slate-700 px-4 py-2.5 text-white focus:border-indigo-500 focus:outline-none"
             >
               <option value="">Select a Team Lead...</option>
